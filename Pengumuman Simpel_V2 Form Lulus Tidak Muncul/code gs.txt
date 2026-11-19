@@ -1,0 +1,134 @@
+/** ID Spreadsheet (ganti di satu tempat jika perlu) */
+const SPREADSHEET_ID = '1RxRymG_1nBzVfl0ATowz0V_rNLGAEg26WrQe5KWCf50';
+
+/** Fungsi utama saat halaman diakses */
+function doGet() {
+  return HtmlService.createTemplateFromFile('Index')
+    .evaluate()
+    .setTitle('PENGUMUMAN_V2')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** Fungsi untuk menyisipkan file HTML tambahan ke dalam template utama */
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/** Fungsi untuk menangani pengiriman form dari frontend */
+function processForm(formData) {
+  const { searchNoReg, searchTglLahir } = formData;
+  if (!searchNoReg || !searchTglLahir) return [];
+
+  try {
+    return searchDatabase(searchNoReg, searchTglLahir);
+  } catch (error) {
+    console.error("Error during search:", error);
+    return [];
+  }
+}
+
+/** Fungsi untuk membaca data dari spreadsheet dengan ID dinamis */
+function getSheetValues(range) {
+  try {
+    const data = Sheets.Spreadsheets.Values.get(SPREADSHEET_ID, range).values || [];
+    return data;
+  } catch (error) {
+    console.error("Error fetching sheet data:", error);
+    return [];
+  }
+}
+
+/** Fungsi untuk mencari data siswa berdasarkan no reg dan tanggal lahir */
+function searchDatabase(noRegistrasi, tanggalLahir) {
+  const data = getSheetValues('Database!A2:F');
+  if (!data.length) return [];
+
+  return data
+    .filter(row => isMatchingData(row, noRegistrasi, tanggalLahir))
+    .map(formatStudentData);
+}
+
+/** Fungsi pencocokan data */
+function isMatchingData(row, noRegistrasi, tanggalLahir) {
+  const noReg = (row[1] || '').toString().trim();
+  const tgl = formatTanggal(row[3]);
+
+  return noReg === noRegistrasi && tgl === tanggalLahir;
+}
+
+/** Format data siswa yang ditemukan */
+function formatStudentData(row) {
+  const statusMessages = {
+    'L': 'SELAMAT ANDA DINYATAKAN LULUS',
+    'TL': 'ANDA DINYATAKAN TIDAK LULUS'
+  };
+
+  const status = row[5] || 'Status Tidak Diketahui';
+  const keterangan = statusMessages[status] || status;
+  const keteranganTambahan = status === 'L'
+    ? 'SILAHKAN SEGERA MELAKUKAN PENDAFTARAN ULANG! <a href="https://youtu.be/OVqn4gqyvN0" target="_blank" class="text-secondary fw-bold ms-2">Klik di sini untuk daftar ulang</a>'
+    : status === 'TL'
+    ? 'JANGAN PUTUS ASA, TETAP SEMANGAT DAN SUKSES SELALU.'
+    : '';
+
+  return {
+    id: row[1] || "",
+    nama: row[2] || "",
+    tglLahir: row[3] || "",
+    alamat: row[4] || "",
+    status,
+    keterangan,
+    keteranganTambahan
+  };
+}
+
+/** Format tanggal ke format yyyy-mm-dd */
+function formatTanggal(tanggal) {
+  const date = new Date(tanggal);
+  return !isNaN(date) ? date.toISOString().slice(0, 10) : tanggal;
+}
+
+/** Fungsi backend: Mengecek status countdown */
+function checkCountdownStatus() {
+  const countdownTarget = getSettingValue('A2');
+  const expiredTarget = getSettingValue('B2');
+
+  if (!countdownTarget || !expiredTarget) {
+    return {
+      status: "error",
+      message: "Waktu countdown atau expired tidak ditemukan."
+    };
+  }
+
+  const now = new Date();
+
+  if (now > expiredTarget) {
+    return {
+      status: "ok",
+      canShowForm: false,
+      isExpired: true
+    };
+  }
+
+  const remainingTime = countdownTarget.getTime() - now.getTime();
+
+  return {
+    status: "ok",
+    canShowForm: remainingTime <= 0,
+    isExpired: false,
+    ...(remainingTime > 0 ? { remainingTime } : {})
+  };
+}
+
+/** Fungsi serbaguna untuk ambil nilai setting di sheet Settings */
+function getSettingValue(cellRange) {
+  try {
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName("Settings");
+    const value = sheet.getRange(cellRange).getValue();
+    return value ? new Date(value) : null;
+  } catch (error) {
+    console.error("Error reading setting:", error);
+    return null;
+  }
+}

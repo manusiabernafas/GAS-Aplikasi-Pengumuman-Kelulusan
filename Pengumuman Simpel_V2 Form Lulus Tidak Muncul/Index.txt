@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">  
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Library eksternal: jQuery, Bootstrap JS, SweetAlert2 -->
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Sisipkan file CSS tambahan dari file HTML bernama 'Style' -->
+  <?!= include('Style'); ?>
+</head>
+<body>
+  <!-- Wrapper utama agar konten berada di tengah halaman -->
+  <div class="d-flex align-items-center justify-content-center min-vh-100">
+    <div id="cardBox" class="p-2 m-2 card-container rounded-3 d-none">
+      <div class="container">
+
+        <!-- Seksi Countdown: tampil saat pengumuman belum bisa diakses -->
+        <div id="countdown-container" class="d-none text-center p-3">
+          <img src="https://drive.google.com/thumbnail?id=1nGLifMcSpAk5x8Ckb1K_Hmy5r91YLJIO&sz=w1000" class="logo rounded" alt="LOGO">
+          <h3 class="text-warning mb-4"><strong>Pengumuman Akan Dibuka Dalam</strong></h3>
+
+          <!-- Komponen countdown (Hari, Jam, Menit, Detik) -->
+          <div id="countdown" class="text-info fw-bold mb-3">
+            <div class="countdown-box"><span id="days">0</span><div class="text-label">Hari</div></div>
+            <div class="countdown-box"><span id="hours">0</span><div class="text-label">Jam</div></div>
+            <div class="countdown-box"><span id="minutes">0</span><div class="text-label">Menit</div></div>
+            <div class="countdown-box"><span id="seconds">0</span><div class="text-label">Detik</div></div>
+          </div>
+        </div>
+        <!-- Form Pencarian Hasil: akan tampil setelah countdown selesai -->
+        <div id="form-container" class="d-none">
+          <form id="myForm" onsubmit="handleFormSubmit(event)">
+            <div class="d-flex flex-column bd-highlight mb-3">
+
+              <!-- Bagian Logo dan Nama Sekolah di Samping Kiri -->
+              <div class="d-flex align-items-center mb-2 mt-2">
+                <img src="https://drive.google.com/thumbnail?id=1nGLifMcSpAk5x8Ckb1K_Hmy5r91YLJIO&sz=w1000" class="logo rounded" alt="LOGO">
+                <h4 class="text-warning ms-3 fw-bold">Hery Story</h4> <!-- Nama sekolah di sini -->
+              </div>
+
+              <!-- Judul Form -->
+              <div class="p-2 bd-highlight">
+                <h1 class="text-white mb-0"><strong>HASIL SELEKSI TAHUN 2025</strong></h1>
+                <p class="text-info">Masukkan Nomor Pendaftaran Anda</p>
+              </div>
+
+              <!-- Input Nomor Registrasi -->
+              <div class="p-2 bd-highlight">
+                <label for="search" class="text-info fw-bold mb-2">Nomor Pendaftaran</label>
+                <input type="text" id="searchNoReg" name="searchNoReg" class="form-control fw-bold" placeholder="Nomor Pendaftaran Anda">
+              </div>
+
+              <!-- Input Tanggal Lahir (DD/MM/YYYY) -->
+              <div class="p-2 bd-highlight">
+                <label for="birthdate" class="text-info fw-bold mb-2">Tanggal Lahir</label>
+                <div class="d-flex justify-content-start align-items-center">
+                  <input type="text" id="day" class="form-control birthdate-input fw-bold" maxlength="2" placeholder="Hari">
+                  <span class="separator mx-2">/</span>
+                  <input type="text" id="month" class="form-control birthdate-input fw-bold" maxlength="2" placeholder="Bulan">
+                  <span class="separator mx-2">/</span>
+                  <input type="text" id="year" class="form-control birthdate-input fw-bold" maxlength="4" placeholder="Tahun">
+                </div>
+              </div>
+
+              <!-- Tombol Submit -->
+              <div class="p-2 bd-highlight">
+                <button type="submit" class="btn btn-primary mt-2 rounded-pill fw-bold px-4 py-2">Lihat Hasil Seleksi</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Komponen pesan (untuk infp expired) -->
+        <div id="expired-container" class="d-none text-center">          
+          <h2 class="text-warning"><strong>Sudah Ditutup !</strong></h2>
+          <h5 class="text-info">Waktu Pengumuman telah berakhir. Terima kasih atas perhatiannya.</h5>   
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal untuk Menampilkan Hasil -->
+  <div class="modal fade" id="myModal" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+      <div class="modal-content" style="height: 90vh; background: #352b2b;">
+        <!-- Header Modal -->
+        <div class="modal-header">
+          <h2 class="modal-title text-white">Pengumuman</h2>
+          <img src="https://drive.google.com/thumbnail?id=1nGLifMcSpAk5x8Ckb1K_Hmy5r91YLJIO&sz=w1000" class="logo-small rounded" alt="LOGO">
+        </div>
+
+        <!-- Konten Modal diambil dari file HTML 'Result' -->
+        <div class="modal-body">
+          <?!= include('Result'); ?>
+        </div>
+
+        <!-- Footer Modal -->
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sisipkan script tambahan dari file HTML 'Script' -->
+  <?!= include('Script'); ?>
+</body>
+</html>

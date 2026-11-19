@@ -1,0 +1,179 @@
+<script>
+  // Saat halaman dimuat
+  window.onload = () => {
+    checkCountdown();  // Cek countdown saat halaman dimuat
+    preventDefaultFormSubmit();  // Cegah submit default pada form
+  };
+
+  // Cegah submit default untuk semua form
+  function preventDefaultFormSubmit() {
+    document.querySelectorAll('form').forEach(form => {
+      form.addEventListener('submit', e => e.preventDefault());
+    });
+  }
+
+  // Fungsi utama untuk cek status countdown
+  function checkCountdown() {
+    Swal.fire({
+      title: 'Memuat data...',
+      text: 'Mohon tunggu sebentar',
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading()
+    });
+
+    google.script.run.withSuccessHandler(handleCountdownResponse).checkCountdownStatus();
+  }
+
+  // Menangani response dari status countdown
+  function handleCountdownResponse(response) {
+    Swal.close();
+
+    if (response.status === "error") {
+      Swal.fire({
+        icon: 'error',
+        title: 'Kesalahan Pengaturan',
+        text: response.message || 'Terjadi kesalahan saat mengambil data pengaturan.',
+      });
+      return;
+    }
+
+    document.getElementById("cardBox").classList.remove("d-none");
+
+    // Menampilkan form atau countdown berdasarkan status
+    if (response.canShowForm) {
+      displayForm();
+    } else if (response.isExpired) {
+      document.getElementById("form-container").classList.add("d-none");
+      document.getElementById("expired-container").classList.remove("d-none");
+    } else {
+      document.getElementById("countdown-container").classList.remove("d-none");
+      startCountdown(response.remainingTime);
+    }
+  }
+
+  // Menampilkan form dan mulai interval pengecekan
+  function displayForm() {
+    document.getElementById("form-container").classList.remove("d-none");
+    document.getElementById("countdown-container").classList.add("d-none");
+
+    // Mengecek expired status setiap 10 detik
+    if (!window.formCheckInterval) {
+      window.formCheckInterval = setInterval(() => {
+        google.script.run.withSuccessHandler(handleCountdownResponse).checkCountdownStatus();
+      }, 10000); // Mengecek setiap 10 detik
+    }
+  }
+
+  // Fungsi countdown ke waktu tertentu
+  function startCountdown(remainingTime) {
+    let distance = remainingTime;
+
+    const interval = setInterval(() => {
+      distance -= 1000;
+
+      if (distance <= 0) {
+        clearInterval(interval);
+        checkCountdown();  // Re-check status dari server
+        return;
+      }
+
+      updateCountdownDisplay(distance);
+    }, 1000);
+  }
+
+  // Memperbarui tampilan countdown
+  function updateCountdownDisplay(distance) {
+    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+    document.getElementById("days").innerText = days;
+    document.getElementById("hours").innerText = hours;
+    document.getElementById("minutes").innerText = minutes;
+    document.getElementById("seconds").innerText = seconds;
+  }
+
+  // Tangani submit form
+  function handleFormSubmit(event) {
+    event.preventDefault();
+    const form = event.target;
+
+    // Ambil nilai dari kolom yang diperlukan
+    const day = form.day.value.trim();
+    const month = form.month.value.trim();
+    const year = form.year.value.trim();
+    const noReg = form.searchNoReg.value.trim();
+
+    // Cek jika ada kolom yang kosong
+    if (!day || !month || !year || !noReg) {
+      Swal.fire('Peringatan', 'Semua kolom harus diisi!', 'warning');
+      return;
+    }
+
+    // Buat format tanggal
+    const tglLahir = `${year}-${month}-${day}`;
+
+    // Jika semua kolom terisi
+    const formObject = {
+      searchNoReg: noReg,
+      searchTglLahir: tglLahir
+    };
+
+    $("#ket, #ket2, #noReg, #nama, #tglLahir, #alamat").html("");
+    
+    // Tampilkan loading selama proses
+    Swal.fire({
+      title: 'Sedang memproses...',
+      text: 'Mohon tunggu sebentar',
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading()
+    });
+
+    // Jalankan fungsi Google Apps Script
+    google.script.run.withSuccessHandler(writeData).processForm(formObject);
+    
+    // Reset form setelah pengiriman
+    form.reset();
+  }
+
+  // Tampilkan data hasil pencarian
+  function writeData(data) {
+    Swal.close();
+    const alertBox = document.getElementById("alertBox");
+
+    if (data && data.length !== 0) {
+      const row = data[0];
+      $("#ket").html(row.keterangan);
+      $("#ket2").html(row.keteranganTambahan);
+      $("#noReg").html(row.id);
+      $("#nama").html(row.nama);
+      $("#tglLahir").html(row.tglLahir);
+      $("#alamat").html(row.alamat);
+
+      alertBox.classList.remove("alert-primary", "alert-secondary");
+
+      if (row.keterangan === "SELAMAT ANDA DINYATAKAN LULUS") {
+        alertBox.classList.add("alert-primary");
+      } else if (row.keterangan === "ANDA DINYATAKAN TIDAK LULUS") {
+        alertBox.classList.add("alert-secondary");
+      }
+
+      document.getElementById("results").style.visibility = "visible";
+      $('#myModal').modal('show');
+    } else {
+      Swal.fire({
+        icon: 'info',
+        title: 'Data Tidak Ditemukan',
+        text: 'Silakan periksa kembali nomor registrasi dan tanggal lahir Anda.',
+        confirmButtonText: 'Tutup',
+        customClass: {
+          confirmButton: 'btn btn-primary'
+        },
+        buttonsStyling: false
+      });
+
+      $("#ket, #ket2, #noReg, #nama, #tglLahir, #alamat").html("");
+    }
+  }
+</script>
